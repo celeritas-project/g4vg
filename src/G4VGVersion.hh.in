@@ -1,0 +1,16 @@
+//------------------------------- -*- C++ -*- -------------------------------//
+// Copyright G4VG contributors: see top-level COPYRIGHT file for details
+// SPDX-License-Identifier: (Apache-2.0 OR MIT)
+//---------------------------------------------------------------------------//
+//! \file G4VGVersion.hh
+//! \brief G4VG version and the VecGeom version it was built with.
+//---------------------------------------------------------------------------//
+#pragma once
+
+//! G4VG version string, from git
+#define G4VG_VERSION_STRING "@G4VG_VERSION_STRING@"
+//! G4VG version as 0xMMmmpp
+#define G4VG_VERSION @G4VG_VERSION_HEX@
+
+//! VecGeom version G4VG was built with, encoded as VECGEOM_VERSION (0xMMmmpp)
+#define G4VG_VECGEOM_VERSION @G4VG_VECGEOM_VERSION_HEX@

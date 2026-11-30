@@ -20,7 +20,7 @@ add_library(g4vg_impl OBJECT
 target_include_directories(g4vg_impl
   PRIVATE
     "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/src>"
-    "$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>" # G4VGVecGeomFwd.hh
+    "$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>" # G4VGVersion.hh
 )
 target_compile_features(g4vg_impl PUBLIC cxx_std_17)
 target_compile_definitions(g4vg_impl PRIVATE G4VG_DEBUG=$<BOOL:${G4VG_DEBUG}>)
@@ -76,15 +76,22 @@ cuda_rdc_target_include_directories(g4vg
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
 )
 
-# VecGeom types of G4VG.hh, declared for this VecGeom version (since 2.3 the
-# volume classes are templates on the memory space)
-if(VecGeom_VERSION VERSION_GREATER_EQUAL 2.3)
-  set(G4VG_VECGEOM_MEMSPACE_TEMPLATES ON)
-else()
-  set(G4VG_VECGEOM_MEMSPACE_TEMPLATES OFF)
-endif()
-configure_file(G4VGVecGeomFwd.hh.in
-  "${PROJECT_BINARY_DIR}/include/G4VGVecGeomFwd.hh" @ONLY
+# Versions of G4VG and of the VecGeom it is built with (G4VGVecGeomFwd.hh
+# declares the VecGeom types for that version)
+function(g4vg_version_hex var version)
+  string(REGEX MATCH "^([0-9]+)\\.([0-9]+)\\.?([0-9]*)" _match "${version}")
+  set(_patch "${CMAKE_MATCH_3}")
+  if(NOT _patch)
+    set(_patch 0)
+  endif()
+  math(EXPR _hex "(${CMAKE_MATCH_1} << 16) | (${CMAKE_MATCH_2} << 8) | ${_patch}"
+    OUTPUT_FORMAT HEXADECIMAL)
+  set(${var} "${_hex}" PARENT_SCOPE)
+endfunction()
+g4vg_version_hex(G4VG_VERSION_HEX "${PROJECT_VERSION}")
+g4vg_version_hex(G4VG_VECGEOM_VERSION_HEX "${VecGeom_VERSION}")
+configure_file(G4VGVersion.hh.in
+  "${PROJECT_BINARY_DIR}/include/G4VGVersion.hh" @ONLY
 )
 
 # Alias the library for downstream code
@@ -108,7 +115,8 @@ install(TARGETS g4vg
 # Install the public headers
 install(FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/G4VG.hh"
-  "${PROJECT_BINARY_DIR}/include/G4VGVecGeomFwd.hh"
+  "${CMAKE_CURRENT_SOURCE_DIR}/G4VGVecGeomFwd.hh"
+  "${PROJECT_BINARY_DIR}/include/G4VGVersion.hh"
   DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
   COMPONENT development
 )
