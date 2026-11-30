@@ -48,7 +48,7 @@ class Converter
     result_type operator()(arg_type);
 
   private:
-    using VGLogicalVolume = vecgeom::LogicalVolume;
+    using VGLogicalVolume = detail::VGLogicalVolume;
 
     Options options_;
     int depth_{0};

@@ -15,13 +15,7 @@
 
 class G4LogicalVolume;
 
-namespace vecgeom
-{
-inline namespace cxx
-{
-class LogicalVolume;
-}
-}  // namespace vecgeom
+#include "G4VGVecGeomFwd.hh"
 //---------------------------------------------------------------------------//
 
 namespace g4vg
@@ -42,7 +36,7 @@ class LogicalVolumeConverter
     //!@{
     //! \name Type aliases
     using arg_type = G4LogicalVolume const&;
-    using result_type = vecgeom::LogicalVolume*;
+    using result_type = detail::VGLogicalVolume*;
     using VecLv = std::vector<G4LogicalVolume const*>;
     //!@}
 

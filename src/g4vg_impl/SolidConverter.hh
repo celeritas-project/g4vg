@@ -12,14 +12,7 @@
 class G4BooleanSolid;
 class G4VSolid;
 
-namespace vecgeom
-{
-inline namespace cxx
-{
-class VPlacedVolume;
-class VUnplacedVolume;
-}  // namespace cxx
-}  // namespace vecgeom
+#include "G4VGVecGeomFwd.hh"
 
 namespace g4vg
 {
@@ -37,7 +30,7 @@ class SolidConverter
     //!@{
     //! \name Type aliases
     using arg_type = G4VSolid const&;
-    using result_type = vecgeom::VUnplacedVolume*;
+    using result_type = detail::VGUnplacedVolume*;
     //!@}
 
   public:
@@ -54,7 +47,7 @@ class SolidConverter
   private:
     //// TYPES ////
 
-    using PlacedBoolVolumes = std::array<vecgeom::VPlacedVolume const*, 2>;
+    using PlacedBoolVolumes = std::array<detail::VGPlacedVolume const*, 2>;
 
     //// DATA ////
 
@@ -100,7 +93,7 @@ class SolidConverter
     // Construct bool daughters
     PlacedBoolVolumes convert_bool_impl(G4BooleanSolid const&);
     // Compare volume/capacity of the solids
-    void compare_volumes(G4VSolid const&, vecgeom::VUnplacedVolume const&);
+    void compare_volumes(G4VSolid const&, detail::VGUnplacedVolume const&);
     // Calculate solid capacity in native units
     double calc_capacity(G4VSolid const&) const;
 };
