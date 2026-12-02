@@ -8,26 +8,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # TODO: this currently includes non-GPU builds as well
-  # and won't actually run on device
-  # TODO: need to add vecgeom~shared for testing
+  # NOTE: the container has a CUDA-enabled VecGeom but GitHub runners have no
+  # GPU, so tests run on host only
   gpu:
-    name: gpu
+    name: gpu-${{matrix.buildtype}}-${{matrix.image}}
     strategy:
       fail-fast: false
       matrix:
         special: [null]
         buildtype: ['debug', 'ndebug']
-        image: ['rocky-cuda']
+        image: ['ubuntu-cuda']
     env:
       CELER_DISABLE_DEVICE: 1 # IMPORTANT
       CMAKE_PRESET: >-
         ${{matrix.buildtype}}${{matrix.special && '-' || ''}}${{matrix.special}}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     container:
+      # Celeritas CI image: see celeritas scripts/spack/env-docker-cuda.yaml
+      # (Ubuntu 24.04, CUDA 13, VecGeom 2.2 +cuda cuda_arch=80, Geant4 11.3)
       image: >-
-        docker.io/celeritas/${{
-             matrix.image == 'rocky-cuda' && 'ci-rocky-cuda12:2024-12-29'
+        ghcr.io/celeritas-project/${{
+             matrix.image == 'ubuntu-cuda' && 'ci-cuda:2026-11-12'
           || null
         }}
     steps:
@@ -36,12 +37,14 @@ jobs:
           . /etc/profile
           echo "/opt/view/bin" >> $GITHUB_PATH
           echo "CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}" >> $GITHUB_ENV
+      # NOTE: checkout must occur *after* setting up environment for git tags to work
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Configure
         run: |
           git config --global --add safe.directory ${PWD}
-          git fetch --tags
           ln -fs scripts/cmake-presets/ci-${{matrix.image}}.json CMakeUserPresets.json
           cmake --preset=${CMAKE_PRESET} --log-level=VERBOSE
       - name: Build

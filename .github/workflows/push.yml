@@ -12,8 +12,10 @@ concurrency:
 jobs:
   build-full:
     uses: ./.github/workflows/build-full.yml
+  build-spack:
+    uses: ./.github/workflows/build-spack.yml
   all:
-    needs: [build-full]
+    needs: [build-full, build-spack]
     runs-on: ubuntu-latest
     steps:
     - name: Success
