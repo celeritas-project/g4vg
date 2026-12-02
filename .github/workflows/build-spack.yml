@@ -31,6 +31,7 @@ concurrency:
 
 env:
   # Pinned VecGeom 2.3 development commit (wip/gpu-portability, 1 December 2026)
+  # Keep in sync with VECGEOM_2_3_COMMIT in build-full.yml (ROCm job)
   VECGEOM_2_3_COMMIT: 9cb15a8a6c776df385357688260567f1e714a434
   VECGEOM_2_3_BRANCH: wip/gpu-portability
 

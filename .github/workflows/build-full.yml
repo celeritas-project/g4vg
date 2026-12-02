@@ -7,9 +7,17 @@ concurrency:
   group: build-${{github.ref}}-${{github.event.pull_request.number || github.run_number}}-${{github.workflow}}
   cancel-in-progress: true
 
+env:
+  # VecGeom 2.3 development commit built with HIP for the ROCm image.
+  # Keep in sync with VECGEOM_2_3_COMMIT in build-spack.yml.
+  VECGEOM_2_3_COMMIT: 9cb15a8a6c776df385357688260567f1e714a434
+  VECGEOM_PREFIX: /opt/vecgeom
+  # Keep in sync with the image tags below
+  CI_IMAGE_DATE: 2026-11-12
+
 jobs:
-  # NOTE: the container has a CUDA-enabled VecGeom but GitHub runners have no
-  # GPU, so tests run on host only
+  # NOTE: the containers have GPU toolchains but GitHub runners have no GPU,
+  # so tests run on host only
   gpu:
     name: gpu-${{matrix.buildtype}}-${{matrix.image}}
     strategy:
@@ -17,18 +25,20 @@ jobs:
       matrix:
         special: [null]
         buildtype: ['debug', 'ndebug']
-        image: ['ubuntu-cuda']
+        image: ['ubuntu-cuda', 'ubuntu-rocm']
     env:
       CELER_DISABLE_DEVICE: 1 # IMPORTANT
       CMAKE_PRESET: >-
         ${{matrix.buildtype}}${{matrix.special && '-' || ''}}${{matrix.special}}
     runs-on: ubuntu-24.04
     container:
-      # Celeritas CI image: see celeritas scripts/spack/env-docker-cuda.yaml
-      # (Ubuntu 24.04, CUDA 13, VecGeom 2.2 +cuda cuda_arch=80, Geant4 11.3)
+      # Celeritas CI images: see celeritas scripts/spack/env-docker-{cuda,rocm}.yaml
+      # - ci-cuda: Ubuntu 24.04, CUDA 13, VecGeom 2.2 +cuda cuda_arch=80, Geant4 11.3
+      # - ci-rocm: Ubuntu 24.04, ROCm 7.2, Geant4 11.3, *no* VecGeom (built below)
       image: >-
         ghcr.io/celeritas-project/${{
              matrix.image == 'ubuntu-cuda' && 'ci-cuda:2026-11-12'
+          || matrix.image == 'ubuntu-rocm' && 'ci-rocm:2026-11-12'
           || null
         }}
     steps:
@@ -42,11 +52,62 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      ### VecGeom 2.3 with HIP (ROCm image only) ###
+
+      - name: Restore VecGeom HIP installation
+        if: ${{matrix.image == 'ubuntu-rocm'}}
+        id: vecgeom-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{env.VECGEOM_PREFIX}}
+          key: vecgeom-hip-gfx90a-${{env.VECGEOM_2_3_COMMIT}}-ci-rocm-${{env.CI_IMAGE_DATE}}
+      - name: Build VecGeom with HIP
+        if: >-
+          ${{ matrix.image == 'ubuntu-rocm'
+              && steps.vecgeom-cache.outputs.cache-hit != 'true' }}
+        working-directory: /tmp
+        run: |
+          git clone --filter=blob:none --no-checkout \
+            https://gitlab.cern.ch/VecGeom/VecGeom.git vecgeom-src
+          git -C vecgeom-src checkout --detach "${VECGEOM_2_3_COMMIT}"
+          cmake -S vecgeom-src -B vecgeom-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${VECGEOM_PREFIX}" \
+            -DCMAKE_PREFIX_PATH=/opt/rocm \
+            -DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++ \
+            -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ \
+            -DCMAKE_HIP_ARCHITECTURES=gfx90a \
+            -DCMAKE_CXX_STANDARD=17 \
+            -DBUILD_SHARED_LIBS=ON \
+            -DBUILD_TESTING=OFF \
+            -DVECGEOM_ENABLE_HIP=ON \
+            -DVECGEOM_BUILTIN_VECCORE=ON \
+            -DVECGEOM_GDML=ON
+          cmake --build vecgeom-build -j4
+          cmake --install vecgeom-build
+      - name: Add VecGeom to environment
+        if: ${{matrix.image == 'ubuntu-rocm'}}
+        run: |
+          echo "CMAKE_PREFIX_PATH=${VECGEOM_PREFIX}:/opt/rocm:${CMAKE_PREFIX_PATH}" >> $GITHUB_ENV
+          {
+            printf 'VecGeom: [%s](https://gitlab.cern.ch/VecGeom/VecGeom/-/commit/%s) (HIP, %s)\n' \
+              "${VECGEOM_2_3_COMMIT}" "${VECGEOM_2_3_COMMIT}" \
+              "${{steps.vecgeom-cache.outputs.cache-hit == 'true' && 'cached' || 'built'}}"
+          } >> $GITHUB_STEP_SUMMARY
+
+      ### G4VG ###
+
       - name: Configure
         run: |
           git config --global --add safe.directory ${PWD}
           ln -fs scripts/cmake-presets/ci-${{matrix.image}}.json CMakeUserPresets.json
           cmake --preset=${CMAKE_PRESET} --log-level=VERBOSE
+      - name: Check VecGeom version
+        shell: bash
+        run: |
+          grep -h 'define G4VG_VECGEOM_VERSION' $(find build -name G4VGVersion.hh) \
+            | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build
         working-directory: build
         run: |
