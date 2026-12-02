@@ -61,7 +61,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{env.VECGEOM_PREFIX}}
-          key: vecgeom-hip-gfx90a-${{env.VECGEOM_2_3_COMMIT}}-ci-rocm-${{env.CI_IMAGE_DATE}}
+          key: vecgeom-hip-static-gfx90a-${{env.VECGEOM_2_3_COMMIT}}-ci-rocm-${{env.CI_IMAGE_DATE}}
+      # NOTE: static, since linking the shared libvecgeom.so with HIP device
+      # code fails with ROCm 7.2 (undefined hidden __hip_gpubin_handle_*)
       - name: Build VecGeom with HIP
         if: >-
           ${{ matrix.image == 'ubuntu-rocm'
@@ -79,7 +81,7 @@ jobs:
             -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ \
             -DCMAKE_HIP_ARCHITECTURES=gfx90a \
             -DCMAKE_CXX_STANDARD=17 \
-            -DBUILD_SHARED_LIBS=ON \
+            -DBUILD_SHARED_LIBS=OFF \
             -DBUILD_TESTING=OFF \
             -DVECGEOM_ENABLE_HIP=ON \
             -DVECGEOM_BUILTIN_VECCORE=ON \
