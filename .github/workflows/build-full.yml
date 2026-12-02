@@ -12,6 +12,7 @@ env:
   # Keep in sync with VECGEOM_2_3_COMMIT in build-spack.yml.
   VECGEOM_2_3_COMMIT: 9cb15a8a6c776df385357688260567f1e714a434
   VECGEOM_PREFIX: /opt/vecgeom
+  VECGEOM_BUILD_DIR: /opt/vecgeom-build
   # Keep in sync with the image tags below
   CI_IMAGE_DATE: 2026-11-12
 
@@ -60,8 +61,12 @@ jobs:
         id: vecgeom-cache
         uses: actions/cache@v6
         with:
-          path: ${{env.VECGEOM_PREFIX}}
-          key: vecgeom-hip-static-gfx90a-${{env.VECGEOM_2_3_COMMIT}}-ci-rocm-${{env.CI_IMAGE_DATE}}
+          # NOTE: VecGeom's config points to the builtin VecCore installed
+          # in its build directory, so that must be cached too
+          path: |
+            ${{env.VECGEOM_PREFIX}}
+            ${{env.VECGEOM_BUILD_DIR}}/installExternals
+          key: vecgeom-hip-static-v2-gfx90a-${{env.VECGEOM_2_3_COMMIT}}-ci-rocm-${{env.CI_IMAGE_DATE}}
       # NOTE: static, since linking the shared libvecgeom.so with HIP device
       # code fails with ROCm 7.2 (undefined hidden __hip_gpubin_handle_*)
       - name: Build VecGeom with HIP
@@ -73,7 +78,7 @@ jobs:
           git clone --filter=blob:none --no-checkout \
             https://gitlab.cern.ch/VecGeom/VecGeom.git vecgeom-src
           git -C vecgeom-src checkout --detach "${VECGEOM_2_3_COMMIT}"
-          cmake -S vecgeom-src -B vecgeom-build -G Ninja \
+          cmake -S vecgeom-src -B "${VECGEOM_BUILD_DIR}" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${VECGEOM_PREFIX}" \
             -DCMAKE_PREFIX_PATH=/opt/rocm \
@@ -86,8 +91,8 @@ jobs:
             -DVECGEOM_ENABLE_HIP=ON \
             -DVECGEOM_BUILTIN_VECCORE=ON \
             -DVECGEOM_GDML=ON
-          cmake --build vecgeom-build -j4
-          cmake --install vecgeom-build
+          cmake --build "${VECGEOM_BUILD_DIR}" -j4
+          cmake --install "${VECGEOM_BUILD_DIR}"
       - name: Add VecGeom to environment
         if: ${{matrix.image == 'ubuntu-rocm'}}
         run: |
