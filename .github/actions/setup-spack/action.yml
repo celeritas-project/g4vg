@@ -1,4 +1,7 @@
 #-------------------------------- -*- yaml -*- ---------------------------------#
+# Copyright Celeritas contributors: see top-level COPYRIGHT file for details
+# SPDX-License-Identifier: (Apache-2.0 OR MIT)
+#-----------------------------------------------------------------------------#
 # Bootstrap a Spack environment, install dependencies, and activate it.
 #
 # Adapted from Celeritas .github/actions/setup-spack: the spack and

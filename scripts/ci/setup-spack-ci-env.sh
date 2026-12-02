@@ -1,5 +1,8 @@
 #!/bin/sh
 #-------------------------------- -*- sh -*- ---------------------------------#
+# Copyright Celeritas contributors: see top-level COPYRIGHT file for details
+# SPDX-License-Identifier: (Apache-2.0 OR MIT)
+#-----------------------------------------------------------------------------#
 # Create a spack environment in the current directory for use in CI.
 # Adapted from Celeritas scripts/ci/setup-spack-ci-env.sh: see
 # :/.github/actions/setup-spack/action.yml
