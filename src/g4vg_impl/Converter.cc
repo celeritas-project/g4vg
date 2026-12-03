@@ -16,7 +16,6 @@
 #include <G4VNestedParameterisation.hh>
 #include <G4VPVParameterisation.hh>
 #include <G4VPhysicalVolume.hh>
-#include <G4Version.hh>
 #include <VecGeom/management/ReflFactory.h>
 #include <VecGeom/volumes/LogicalVolume.h>
 #include <VecGeom/volumes/PlacedVolume.h>
@@ -33,27 +32,6 @@ namespace g4vg
 {
 namespace
 {
-//---------------------------------------------------------------------------//
-//! Get the number of copies of a replicated or parameterised volume
-int get_multiplicity(G4VPhysicalVolume const& pv)
-{
-#if G4VERSION_NUMBER < 1060
-    // Before Geant4 10.6, G4PVDivision doesn't override GetMultiplicity
-    // (which then returns 1): use the number of replicas instead
-    if (pv.IsReplicated())
-    {
-        EAxis axis;
-        G4int num_replicas{0};
-        G4double width;
-        G4double offset;
-        G4bool consuming;
-        pv.GetReplicationData(axis, num_replicas, width, offset, consuming);
-        return num_replicas;
-    }
-#endif
-    return pv.GetMultiplicity();
-}
-
 //---------------------------------------------------------------------------//
 //! Get the underlying volume if one exists (const-correct)
 G4LogicalVolume const* get_constituent_lv(G4LogicalVolume const& lv)
@@ -198,7 +176,7 @@ class DaughterPlacer
     template<class F>
     void operator()(G4VPhysicalVolume* g4pv, F&& update_pv) const
     {
-        for (int j = 0, jmax = get_multiplicity(*g4pv); j < jmax; ++j)
+        for (int j = 0, jmax = g4pv->GetMultiplicity(); j < jmax; ++j)
         {
             // Modify the volume's position and place the copy
             update_pv(j, g4pv);
