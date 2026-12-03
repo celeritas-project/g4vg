@@ -2,8 +2,9 @@
 # Copyright Celeritas contributors: see top-level COPYRIGHT file for details
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 #-----------------------------------------------------------------------------#
-# Copied unchanged (apart from this header) from Celeritas
-# scripts/spack/reqs-ci.yaml at celeritas-project/celeritas@db9a1d4e6.
+# Copied from Celeritas scripts/spack/reqs-ci.yaml at
+# celeritas-project/celeritas@db9a1d4e6, with G4VG package requirements
+# (from Celeritas scripts/spack/reqs-celer.yaml) appended at the end.
 # Keep it in sync with Celeritas so that the G4VG CI concretizes the same
 # specs as Celeritas and can reuse its spack buildcache.
 #-----------------------------------------------------------------------------#
@@ -52,3 +53,13 @@ packages:
     require: "llvm@18"
   cxx:
     require: "llvm@18"
+  # G4VG requirements
+  cmake:
+    require: "@3.21:"
+  geant4:
+    require: "@10.5:"
+  googletest:
+    require: "@1.10:"
+  vecgeom:
+    require:
+      - +gdml
