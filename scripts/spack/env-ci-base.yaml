@@ -14,13 +14,4 @@ spack:
   specs:
     - cmake
     - ninja
-    - "googletest@1.10:"
-
-  packages:
-    cmake:
-      require: "@3.21:"
-    geant4:
-      require: "@10.5:"
-    vecgeom:
-      require:
-        - +gdml
+    - googletest
