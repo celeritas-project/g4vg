@@ -1,0 +1,17 @@
+#-------------------------------- -*- yaml -*- ---------------------------------#
+# Base spack environment for the G4VG GitHub CI (see
+# `.github/actions/setup-spack/action.yml`). Geant4 and VecGeom are added per
+# job with `spack add`. The included files are copied from Celeritas so that the
+# concretized specs can be pulled from the Celeritas spack buildcache.
+#-----------------------------------------------------------------------------#
+
+spack:
+  include:
+    - reqs-ci.yaml
+    - prefs-build.yaml
+    - ext-ubuntu24.yaml
+
+  specs:
+    - cmake
+    - ninja
+    - googletest

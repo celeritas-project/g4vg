@@ -17,14 +17,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-full:
     uses: ./.github/workflows/build-full.yml
+  build-spack:
+    uses: ./.github/workflows/build-spack.yml
 
   # Specifying a dependent job allows us to select a single "requires" check in the project GitHub settings
   all:
     if: ${{ always() }}
     needs:
-    - build
+    - build-full
+    - build-spack
     runs-on: ubuntu-latest
     steps:
     - name: Decide whether the needed jobs succeeded or failed
