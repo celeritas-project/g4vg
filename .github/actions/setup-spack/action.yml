@@ -8,8 +8,7 @@
 # spack-packages commits and the scripts/spack config files must match the
 # Celeritas ones so that dependencies are pulled from the Celeritas spack
 # buildcache (ghcr.io/celeritas-project/spack-buildcache). Unlike Celeritas,
-# G4VG never pushes to the buildcache, and it replaces the Geant4 datasets with
-# an empty external (see scripts/ci/splice-geant4-data.sh).
+# G4VG never pushes to the buildcache.
 #-----------------------------------------------------------------------------#
 
 name: "Set up Spack environment"
@@ -99,10 +98,8 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: ${{env.G4VG_SPACK_ENV}}/spack.lock
-        # NOTE: the splice config is added after the config hash is computed,
-        # so the key has a separate 'splice' marker
-        key: lock-splice-${{steps.init.outputs.config-hash}}-${{github.run_id}}
-        restore-keys: lock-splice-${{steps.init.outputs.config-hash}}
+        key: lock-${{steps.init.outputs.config-hash}}-${{github.run_id}}
+        restore-keys: lock-${{steps.init.outputs.config-hash}}
     - name: Concretize
       if: ${{ !steps.restore.outputs.cache-matched-key }}
       id: concretize
@@ -120,7 +117,6 @@ runs:
         # NOTE: unlike Celeritas, *don't* use --fresh, so that matching specs
         # in the Celeritas buildcache are reused
         spack -e . -v concretize
-        "${GITHUB_WORKSPACE}/scripts/ci/splice-geant4-data.sh"
       env:
         CXXSTD: ${{inputs.cxxstd}}
     - name: Cache lockfile
@@ -128,7 +124,7 @@ runs:
       uses: actions/cache/save@v6
       with:
         path: ${{env.G4VG_SPACK_ENV}}/spack.lock
-        key: lock-splice-${{steps.init.outputs.config-hash}}-${{github.run_id}}
+        key: lock-${{steps.init.outputs.config-hash}}-${{github.run_id}}
     - name: Install dependencies
       id: install
       shell: sh
