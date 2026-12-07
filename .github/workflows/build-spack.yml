@@ -2,9 +2,9 @@
 # Build and test G4VG against spack-installed Geant4 and VecGeom versions.
 #
 # Geant4 (and VecGeom releases) are pulled from the Celeritas spack buildcache;
-# the unreleased VecGeom 2.3 is built from source at a pinned commit of the
-# `wip/gpu-portability` branch (VecGeom MR 1689). Once VecGeom 2.3.0 is released
-# and in spack-packages, replace the commit with `vecgeom@2.3`.
+# VecGeom 2.3, which isn't in spack-packages yet, is built from source at the
+# commit of a pinned tag (currently v2.3.0-rc.1). Once VecGeom 2.3.0 is in
+# spack-packages, replace the commit with `vecgeom@2.3`.
 #-----------------------------------------------------------------------------#
 
 name: build-spack
@@ -13,8 +13,8 @@ on:
     inputs:
       vecgeom-commit:
         description: >-
-          VecGeom 2.3 commit SHA, or 'latest' for the head of wip/gpu-portability
-          (default: the pinned commit)
+          VecGeom commit SHA, or 'latest' for the head of master
+          (default: the pinned v2.3.0-rc.1 commit)
         type: string
         required: false
         default: ""
@@ -30,9 +30,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Pinned VecGeom 2.3 development commit (wip/gpu-portability, 1 December 2026)
-  VECGEOM_2_3_COMMIT: 9cb15a8a6c776df385357688260567f1e714a434
-  VECGEOM_2_3_BRANCH: wip/gpu-portability
+  # Commit of VecGeom tag v2.3.0-rc.1
+  VECGEOM_2_3_COMMIT: 244407e36dc8c257c05d46e2598aded477295bce
+  VECGEOM_2_3_BRANCH: master
 
 jobs:
   spack:
