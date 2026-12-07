@@ -24,8 +24,9 @@ log() {
 # NOTE: any path works since the data is never read
 FAKE_PREFIX=/dev/null
 
-version=$(spack -e . find -c --format '{version}' geant4-data 2>/dev/null \
-  | sort -u)
+version=$(jq -r \
+  '[.concrete_specs[] | select(.name == "geant4-data") | .version] | unique | join(" ")' \
+  spack.lock)
 if [ -z "${version}" ]; then
   log info "geant4-data is not in the environment: nothing to splice"
   exit 0
