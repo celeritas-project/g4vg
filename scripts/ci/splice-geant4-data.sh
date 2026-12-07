@@ -39,20 +39,16 @@ case "${version}" in
 esac
 
 # NOTE: 'spack config add' splits its argument at colons, so pass nested
-# values as files
-config_dir=$(mktemp -d)
-trap 'rm -rf "${config_dir}"' EXIT
-config_file="${config_dir}/config.yaml"
-
+# values as files (in the environment directory)
 log info "Adding fake external geant4-data@${version} at ${FAKE_PREFIX}"
-cat > "${config_file}" <<EOF
+cat > fake-geant4-data.yaml <<EOF
 packages:
   geant4-data:
     externals:
     - spec: geant4-data@${version}
       prefix: ${FAKE_PREFIX}
 EOF
-spack -e . config add -f "${config_file}"
+spack -e . config add -f fake-geant4-data.yaml
 
 # Get the hash of the external, which the splice replacement requires
 hash=$(spack -e . -c packages:geant4-data:buildable:false \
@@ -64,7 +60,7 @@ if [ -z "${hash}" ]; then
 fi
 
 log info "Splicing geant4-data/${hash} into the environment"
-cat > "${config_file}" <<EOF
+cat > splice-geant4-data.yaml <<EOF
 concretizer:
   splice:
     explicit:
@@ -72,5 +68,5 @@ concretizer:
       replacement: geant4-data/${hash}
       transitive: false
 EOF
-spack -e . config add -f "${config_file}"
+spack -e . config add -f splice-geant4-data.yaml
 spack -e . concretize --force
