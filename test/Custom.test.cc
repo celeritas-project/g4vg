@@ -176,8 +176,9 @@ G4VPhysicalVolume* TessellatedSolidTest::build_world()
 
 TEST_F(TessellatedSolidTest, absolute_vertices_are_preserved)
 {
-    auto converted
-        = g4vg::convert(this->g4world(), Options{.append_pointers = false});
+    Options opts;
+    opts.append_pointers = false;
+    auto converted = g4vg::convert(this->g4world(), opts);
     ASSERT_TRUE(converted.world);
 
     auto& vg_manager = vecgeom::GeoManager::Instance();
@@ -387,7 +388,9 @@ G4VPhysicalVolume* NestedReplicaParametrizationTest::build_world()
 
 TEST_F(NestedReplicaParametrizationTest, default_options)
 {
-    auto result = this->run(Options{.verbose = true});
+    Options opts;
+    opts.verbose = true;
+    auto result = this->run(opts);
 
     TestResult ref;
     ref.lv_name = {

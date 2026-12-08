@@ -22,6 +22,14 @@
       }
     },
     {
+      "name": ".cuda-ampere",
+      "hidden": true,
+      "description": "Options to enable CUDA on Ampere (A100) architecture",
+      "cacheVariables": {
+        "CMAKE_CUDA_ARCHITECTURES": {"type": "STRING", "value": "80"}
+      }
+    },
+    {
       "name": ".ndebug",
       "hidden": true,
       "description": "Build with optimizations and without debug assertions",

@@ -1,0 +1,96 @@
+#-------------------------------- -*- yaml -*- ---------------------------------#
+# Build and test G4VG against spack-installed Geant4 and VecGeom versions.
+#
+# Geant4 and VecGeom releases are pulled from the Celeritas spack buildcache.
+# VecGeom 2.3 isn't in spack-packages yet, so it's built from source at the
+# commit of tag v2.3.0-rc.1. Once VecGeom 2.3.0 is in spack-packages, replace
+# its spec with `vecgeom@2.3~cuda~surface`.
+#-----------------------------------------------------------------------------#
+
+name: build-spack
+on:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: build-spack-${{github.event.pull_request.number || github.ref_name}}-${{github.workflow}}
+  cancel-in-progress: true
+
+jobs:
+  spack:
+    name: vecgeom@${{matrix.vecgeom}}-g4@${{matrix.geant}}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest and newest Geant4 supported by Celeritas against VecGeom 2.3.
+          # NOTE: '244407e3...=master' is the v2.3.0-rc.1 commit, given the
+          # 'master' version for spack's dependency resolution (VecGeom's own
+          # CMake reports 2.3.0)
+          - vecgeom: "2.3"
+            vecgeom-spec: "vecgeom@244407e36dc8c257c05d46e2598aded477295bce=master~cuda~surface"
+            geant: "10.5"
+            cxxstd: 17
+          - vecgeom: "2.3"
+            vecgeom-spec: "vecgeom@244407e36dc8c257c05d46e2598aded477295bce=master~cuda~surface"
+            geant: "11.4"
+            cxxstd: 20
+          # VecGeom 1.x compatibility (same specs as Celeritas 'vecgeom1' job)
+          - vecgeom: "1.2.11"
+            vecgeom-spec: "vecgeom@1.2.11~cuda"
+            geant: "11.3"
+            cxxstd: 20
+    env:
+      CMAKE_PRESET: debug
+      CC: "clang-18"
+      CXX: "clang++-18"
+      CXXSTD: ${{matrix.cxxstd}}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out G4VG
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # G4VG version is derived from git tags
+
+      - name: Set up Spack environment
+        uses: ./.github/actions/setup-spack
+        with:
+          cxxstd: ${{env.CXXSTD}}
+          add: >-
+            geant4@${{matrix.geant}}
+            ${{matrix.vecgeom-spec}}
+
+      - name: Configure
+        run: |
+          cp scripts/cmake-presets/ci-ubuntu-github.json CMakeUserPresets.json
+          cmake --preset=${CMAKE_PRESET} --log-level=VERBOSE
+      - name: Check VecGeom version
+        shell: bash
+        run: |
+          grep -h 'define G4VG_VECGEOM_VERSION' $(find build -name G4VGVersion.hh) \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build
+        run: |
+          cmake --build --preset=${CMAKE_PRESET}
+      - name: Test
+        run: |
+          ctest --preset=${CMAKE_PRESET}
+      - name: Install
+        run: |
+          cmake --install build
+
+      - name: Upload diagnostics on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagnostics-vecgeom@${{matrix.vecgeom}}-g4@${{matrix.geant}}
+          path: |
+            spack-env/spack.yaml
+            spack-env/spack.lock
+            build/CMakeCache.txt
+            build/CMakeFiles/CMakeConfigureLog.yaml
+            build/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore
+          retention-days: 3
+
+# vim: set nowrap tw=100:
