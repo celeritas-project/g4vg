@@ -1,39 +1,20 @@
 #-------------------------------- -*- yaml -*- ---------------------------------#
 # Build and test G4VG against spack-installed Geant4 and VecGeom versions.
 #
-# Geant4 (and VecGeom releases) are pulled from the Celeritas spack buildcache;
-# the unreleased VecGeom 2.3 is built from source at a pinned commit of the
-# `wip/gpu-portability` branch (VecGeom MR 1689). Once VecGeom 2.3.0 is released
-# and in spack-packages, replace the commit with `vecgeom@2.3`.
+# Geant4 and VecGeom releases are pulled from the Celeritas spack buildcache.
+# VecGeom 2.3 isn't in spack-packages yet, so it's built from source at the
+# commit of tag v2.3.0-rc.1. Once VecGeom 2.3.0 is in spack-packages, replace
+# its spec with `vecgeom@2.3~cuda~surface`.
 #-----------------------------------------------------------------------------#
 
 name: build-spack
 on:
   workflow_dispatch:
-    inputs:
-      vecgeom-commit:
-        description: >-
-          VecGeom 2.3 commit SHA, or 'latest' for the head of wip/gpu-portability
-          (default: the pinned commit)
-        type: string
-        required: false
-        default: ""
   workflow_call:
-    inputs:
-      vecgeom-commit:
-        type: string
-        required: false
-        default: ""
 
 concurrency:
   group: build-spack-${{github.event.pull_request.number || github.ref_name}}-${{github.workflow}}
   cancel-in-progress: true
-
-env:
-  # Pinned VecGeom 2.3 development commit (wip/gpu-portability, 1 December 2026)
-  # Keep in sync with VECGEOM_2_3_COMMIT in build-full.yml (ROCm job)
-  VECGEOM_2_3_COMMIT: 9cb15a8a6c776df385357688260567f1e714a434
-  VECGEOM_2_3_BRANCH: wip/gpu-portability
 
 jobs:
   spack:
@@ -42,15 +23,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Oldest and newest Geant4 supported by Celeritas against VecGeom 2.3
+          # Oldest and newest Geant4 supported by Celeritas against VecGeom 2.3.
+          # NOTE: '244407e3...=master' is the v2.3.0-rc.1 commit, given the
+          # 'master' version for spack's dependency resolution (VecGeom's own
+          # CMake reports 2.3.0)
           - vecgeom: "2.3"
+            vecgeom-spec: "vecgeom@244407e36dc8c257c05d46e2598aded477295bce=master~cuda~surface"
             geant: "10.5"
             cxxstd: 17
           - vecgeom: "2.3"
+            vecgeom-spec: "vecgeom@244407e36dc8c257c05d46e2598aded477295bce=master~cuda~surface"
             geant: "11.4"
             cxxstd: 20
           # VecGeom 1.x compatibility (same specs as Celeritas 'vecgeom1' job)
           - vecgeom: "1.2.11"
+            vecgeom-spec: "vecgeom@1.2.11~cuda"
             geant: "11.3"
             cxxstd: 20
     env:
@@ -65,41 +52,13 @@ jobs:
         with:
           fetch-depth: 0 # G4VG version is derived from git tags
 
-      - name: Select VecGeom spec
-        id: vecgeom
-        shell: bash
-        env:
-          VECGEOM_VERSION: ${{matrix.vecgeom}}
-          VECGEOM_INPUT: ${{inputs.vecgeom-commit}}
-        run: |
-          if [[ "$VECGEOM_VERSION" != "2.3" ]]; then
-            echo "spec=vecgeom@${VECGEOM_VERSION}~cuda" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          vecgeom_sha="${VECGEOM_INPUT:-$VECGEOM_2_3_COMMIT}"
-          if [[ "$vecgeom_sha" == "latest" ]]; then
-            vecgeom_sha=$(git ls-remote --exit-code \
-              https://gitlab.cern.ch/VecGeom/VecGeom.git \
-              "refs/heads/${VECGEOM_2_3_BRANCH}" | cut -f1)
-          fi
-          printf "VecGeom: %s -> %s\n" "${VECGEOM_INPUT:-pinned}" "$vecgeom_sha"
-          if [[ ! "$vecgeom_sha" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::VecGeom revision must resolve to a full commit SHA"
-            exit 1
-          fi
-          printf 'VecGeom: [%s](https://gitlab.cern.ch/VecGeom/VecGeom/-/commit/%s)\n' \
-            "$vecgeom_sha" "$vecgeom_sha" >> "$GITHUB_STEP_SUMMARY"
-          # NOTE: '=master' gives the git commit a version for spack's
-          # dependency resolution; VecGeom's own CMake reports 2.3.0
-          echo "spec=vecgeom@${vecgeom_sha}=master~cuda~surface" >> "$GITHUB_OUTPUT"
-
       - name: Set up Spack environment
         uses: ./.github/actions/setup-spack
         with:
           cxxstd: ${{env.CXXSTD}}
           add: >-
             geant4@${{matrix.geant}}
-            ${{steps.vecgeom.outputs.spec}}
+            ${{matrix.vecgeom-spec}}
 
       - name: Configure
         run: |

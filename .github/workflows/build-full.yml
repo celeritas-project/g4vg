@@ -8,9 +8,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # VecGeom 2.3 development commit built with HIP for the ROCm image.
-  # Keep in sync with VECGEOM_2_3_COMMIT in build-spack.yml.
-  VECGEOM_2_3_COMMIT: 9cb15a8a6c776df385357688260567f1e714a434
+  # VecGeom 2.3 built with HIP for the ROCm image: commit of tag v2.3.0-rc.1.
+  # Keep in sync with the vecgeom-spec entries in build-spack.yml.
+  VECGEOM_2_3_COMMIT: 244407e36dc8c257c05d46e2598aded477295bce
   VECGEOM_PREFIX: /opt/vecgeom
   VECGEOM_BUILD_DIR: /opt/vecgeom-build
   # Keep in sync with the image tags below
