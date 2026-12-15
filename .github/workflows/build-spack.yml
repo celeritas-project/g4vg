@@ -3,7 +3,7 @@
 #
 # Geant4 and VecGeom releases are pulled from the Celeritas spack buildcache.
 # VecGeom 2.3 isn't in spack-packages yet, so it's built from source at the
-# commit of tag v2.3.0-rc.1. Once VecGeom 2.3.0 is in spack-packages, replace
+# commit of tag v2.3.0. Once VecGeom 2.3.0 is in spack-packages, replace
 # its spec with `vecgeom@2.3~cuda~surface`.
 #-----------------------------------------------------------------------------#
 
@@ -24,15 +24,15 @@ jobs:
       matrix:
         include:
           # Oldest and newest Geant4 supported by Celeritas against VecGeom 2.3.
-          # NOTE: '244407e3...=master' is the v2.3.0-rc.1 commit, given the
+          # NOTE: '2e047380...=master' is the v2.3.0 commit, given the
           # 'master' version for spack's dependency resolution (VecGeom's own
           # CMake reports 2.3.0)
           - vecgeom: "2.3"
-            vecgeom-spec: "vecgeom@244407e36dc8c257c05d46e2598aded477295bce=master~cuda~surface"
+            vecgeom-spec: "vecgeom@2e047380573ec683534a860f2af80bd6f16629f9=master~cuda~surface"
             geant: "10.5"
             cxxstd: 17
           - vecgeom: "2.3"
-            vecgeom-spec: "vecgeom@244407e36dc8c257c05d46e2598aded477295bce=master~cuda~surface"
+            vecgeom-spec: "vecgeom@2e047380573ec683534a860f2af80bd6f16629f9=master~cuda~surface"
             geant: "11.4"
             cxxstd: 20
           # VecGeom 1.x compatibility (same specs as Celeritas 'vecgeom1' job)

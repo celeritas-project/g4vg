@@ -8,9 +8,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # VecGeom 2.3 built with HIP for the ROCm image: commit of tag v2.3.0-rc.1.
+  # VecGeom 2.3 built with HIP for the ROCm image: commit of tag v2.3.0.
   # Keep in sync with the vecgeom-spec entries in build-spack.yml.
-  VECGEOM_2_3_COMMIT: 244407e36dc8c257c05d46e2598aded477295bce
+  VECGEOM_2_3_COMMIT: 2e047380573ec683534a860f2af80bd6f16629f9
   VECGEOM_PREFIX: /opt/vecgeom
   VECGEOM_BUILD_DIR: /opt/vecgeom-build
   # Keep in sync with the image tags below
@@ -61,14 +61,8 @@ jobs:
         id: vecgeom-cache
         uses: actions/cache@v6
         with:
-          # NOTE: VecGeom's config points to the builtin VecCore installed
-          # in its build directory, so that must be cached too
-          path: |
-            ${{env.VECGEOM_PREFIX}}
-            ${{env.VECGEOM_BUILD_DIR}}/installExternals
-          key: vecgeom-hip-static-v2-gfx90a-${{env.VECGEOM_2_3_COMMIT}}-ci-rocm-${{env.CI_IMAGE_DATE}}
-      # NOTE: static, since linking the shared libvecgeom.so with HIP device
-      # code fails with ROCm 7.2 (undefined hidden __hip_gpubin_handle_*)
+          path: ${{env.VECGEOM_PREFIX}}
+          key: vecgeom-hip-shared-gfx90a-${{env.VECGEOM_2_3_COMMIT}}-ci-rocm-${{env.CI_IMAGE_DATE}}
       - name: Build VecGeom with HIP
         if: >-
           ${{ matrix.image == 'ubuntu-rocm'
@@ -86,13 +80,19 @@ jobs:
             -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ \
             -DCMAKE_HIP_ARCHITECTURES=gfx90a \
             -DCMAKE_CXX_STANDARD=17 \
-            -DBUILD_SHARED_LIBS=OFF \
+            -DBUILD_SHARED_LIBS=ON \
             -DBUILD_TESTING=OFF \
-            -DVECGEOM_ENABLE_HIP=ON \
-            -DVECGEOM_BUILTIN_VECCORE=ON \
+            -DVECGEOM_DEVICE_BACKEND=HIP \
             -DVECGEOM_GDML=ON
           cmake --build "${VECGEOM_BUILD_DIR}" -j4
           cmake --install "${VECGEOM_BUILD_DIR}"
+      # NOTE: CMake ignores unknown options, so a VecGeom version without HIP
+      # support would otherwise silently be tested as a CPU-only build
+      - name: Check that VecGeom was built with HIP
+        if: ${{matrix.image == 'ubuntu-rocm'}}
+        run: |
+          grep -F 'set(VecGeom_DEVICE_BACKEND "HIP")' \
+            "${VECGEOM_PREFIX}/lib/cmake/VecGeom/VecGeomConfig.cmake"
       - name: Add VecGeom to environment
         if: ${{matrix.image == 'ubuntu-rocm'}}
         run: |
